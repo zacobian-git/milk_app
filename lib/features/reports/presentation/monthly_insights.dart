@@ -25,9 +25,8 @@ class MonthlyInsights extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
         child: Text(
           strings.insights,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       _InsightChart(
@@ -101,9 +100,8 @@ class _InsightChart extends StatelessWidget {
                             toY: valueFor(insights[index]).toDouble(),
                             color: index == insights.length - 1
                                 ? Theme.of(context).colorScheme.primary
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.primary.withValues(alpha: 0.45),
+                                : Theme.of(context).colorScheme.primary
+                                      .withValues(alpha: 0.45),
                             width: 18,
                             borderRadius: BorderRadius.circular(6),
                           ),

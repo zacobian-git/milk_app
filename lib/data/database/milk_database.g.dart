@@ -81,6 +81,15 @@ class $VendorsTable extends Vendors with TableInfo<$VendorsTable, Vendor> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _upiIdMeta = const VerificationMeta('upiId');
+  @override
+  late final GeneratedColumn<String> upiId = GeneratedColumn<String>(
+    'upi_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _openingBalancePaiseMeta =
       const VerificationMeta('openingBalancePaise');
   @override
@@ -128,6 +137,7 @@ class $VendorsTable extends Vendors with TableInfo<$VendorsTable, Vendor> {
     defaultQtyMl,
     deliveryTime,
     notes,
+    upiId,
     openingBalancePaise,
     isActive,
     createdAt,
@@ -195,6 +205,12 @@ class $VendorsTable extends Vendors with TableInfo<$VendorsTable, Vendor> {
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('upi_id')) {
+      context.handle(
+        _upiIdMeta,
+        upiId.isAcceptableOrUnknown(data['upi_id']!, _upiIdMeta),
+      );
+    }
     if (data.containsKey('opening_balance_paise')) {
       context.handle(
         _openingBalancePaiseMeta,
@@ -253,6 +269,10 @@ class $VendorsTable extends Vendors with TableInfo<$VendorsTable, Vendor> {
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      upiId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}upi_id'],
+      ),
       openingBalancePaise: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}opening_balance_paise'],
@@ -282,6 +302,10 @@ class Vendor extends DataClass implements Insertable<Vendor> {
   final int defaultQtyMl;
   final String? deliveryTime;
   final String? notes;
+
+  /// The vendor's UPI ID (VPA), such as `mohan@okaxis`, used to open a UPI
+  /// app with the payment filled in. Added in schema version 2.
+  final String? upiId;
   final int openingBalancePaise;
   final bool isActive;
   final DateTime createdAt;
@@ -293,6 +317,7 @@ class Vendor extends DataClass implements Insertable<Vendor> {
     required this.defaultQtyMl,
     this.deliveryTime,
     this.notes,
+    this.upiId,
     required this.openingBalancePaise,
     required this.isActive,
     required this.createdAt,
@@ -312,6 +337,9 @@ class Vendor extends DataClass implements Insertable<Vendor> {
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || upiId != null) {
+      map['upi_id'] = Variable<String>(upiId);
     }
     map['opening_balance_paise'] = Variable<int>(openingBalancePaise);
     map['is_active'] = Variable<bool>(isActive);
@@ -334,6 +362,9 @@ class Vendor extends DataClass implements Insertable<Vendor> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      upiId: upiId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(upiId),
       openingBalancePaise: Value(openingBalancePaise),
       isActive: Value(isActive),
       createdAt: Value(createdAt),
@@ -353,6 +384,7 @@ class Vendor extends DataClass implements Insertable<Vendor> {
       defaultQtyMl: serializer.fromJson<int>(json['defaultQtyMl']),
       deliveryTime: serializer.fromJson<String?>(json['deliveryTime']),
       notes: serializer.fromJson<String?>(json['notes']),
+      upiId: serializer.fromJson<String?>(json['upiId']),
       openingBalancePaise: serializer.fromJson<int>(
         json['openingBalancePaise'],
       ),
@@ -371,6 +403,7 @@ class Vendor extends DataClass implements Insertable<Vendor> {
       'defaultQtyMl': serializer.toJson<int>(defaultQtyMl),
       'deliveryTime': serializer.toJson<String?>(deliveryTime),
       'notes': serializer.toJson<String?>(notes),
+      'upiId': serializer.toJson<String?>(upiId),
       'openingBalancePaise': serializer.toJson<int>(openingBalancePaise),
       'isActive': serializer.toJson<bool>(isActive),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -385,6 +418,7 @@ class Vendor extends DataClass implements Insertable<Vendor> {
     int? defaultQtyMl,
     Value<String?> deliveryTime = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<String?> upiId = const Value.absent(),
     int? openingBalancePaise,
     bool? isActive,
     DateTime? createdAt,
@@ -396,6 +430,7 @@ class Vendor extends DataClass implements Insertable<Vendor> {
     defaultQtyMl: defaultQtyMl ?? this.defaultQtyMl,
     deliveryTime: deliveryTime.present ? deliveryTime.value : this.deliveryTime,
     notes: notes.present ? notes.value : this.notes,
+    upiId: upiId.present ? upiId.value : this.upiId,
     openingBalancePaise: openingBalancePaise ?? this.openingBalancePaise,
     isActive: isActive ?? this.isActive,
     createdAt: createdAt ?? this.createdAt,
@@ -413,6 +448,7 @@ class Vendor extends DataClass implements Insertable<Vendor> {
           ? data.deliveryTime.value
           : this.deliveryTime,
       notes: data.notes.present ? data.notes.value : this.notes,
+      upiId: data.upiId.present ? data.upiId.value : this.upiId,
       openingBalancePaise: data.openingBalancePaise.present
           ? data.openingBalancePaise.value
           : this.openingBalancePaise,
@@ -431,6 +467,7 @@ class Vendor extends DataClass implements Insertable<Vendor> {
           ..write('defaultQtyMl: $defaultQtyMl, ')
           ..write('deliveryTime: $deliveryTime, ')
           ..write('notes: $notes, ')
+          ..write('upiId: $upiId, ')
           ..write('openingBalancePaise: $openingBalancePaise, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt')
@@ -447,6 +484,7 @@ class Vendor extends DataClass implements Insertable<Vendor> {
     defaultQtyMl,
     deliveryTime,
     notes,
+    upiId,
     openingBalancePaise,
     isActive,
     createdAt,
@@ -462,6 +500,7 @@ class Vendor extends DataClass implements Insertable<Vendor> {
           other.defaultQtyMl == this.defaultQtyMl &&
           other.deliveryTime == this.deliveryTime &&
           other.notes == this.notes &&
+          other.upiId == this.upiId &&
           other.openingBalancePaise == this.openingBalancePaise &&
           other.isActive == this.isActive &&
           other.createdAt == this.createdAt);
@@ -475,6 +514,7 @@ class VendorsCompanion extends UpdateCompanion<Vendor> {
   final Value<int> defaultQtyMl;
   final Value<String?> deliveryTime;
   final Value<String?> notes;
+  final Value<String?> upiId;
   final Value<int> openingBalancePaise;
   final Value<bool> isActive;
   final Value<DateTime> createdAt;
@@ -486,6 +526,7 @@ class VendorsCompanion extends UpdateCompanion<Vendor> {
     this.defaultQtyMl = const Value.absent(),
     this.deliveryTime = const Value.absent(),
     this.notes = const Value.absent(),
+    this.upiId = const Value.absent(),
     this.openingBalancePaise = const Value.absent(),
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -498,6 +539,7 @@ class VendorsCompanion extends UpdateCompanion<Vendor> {
     required int defaultQtyMl,
     this.deliveryTime = const Value.absent(),
     this.notes = const Value.absent(),
+    this.upiId = const Value.absent(),
     this.openingBalancePaise = const Value.absent(),
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -512,6 +554,7 @@ class VendorsCompanion extends UpdateCompanion<Vendor> {
     Expression<int>? defaultQtyMl,
     Expression<String>? deliveryTime,
     Expression<String>? notes,
+    Expression<String>? upiId,
     Expression<int>? openingBalancePaise,
     Expression<bool>? isActive,
     Expression<DateTime>? createdAt,
@@ -524,6 +567,7 @@ class VendorsCompanion extends UpdateCompanion<Vendor> {
       if (defaultQtyMl != null) 'default_qty_ml': defaultQtyMl,
       if (deliveryTime != null) 'delivery_time': deliveryTime,
       if (notes != null) 'notes': notes,
+      if (upiId != null) 'upi_id': upiId,
       if (openingBalancePaise != null)
         'opening_balance_paise': openingBalancePaise,
       if (isActive != null) 'is_active': isActive,
@@ -539,6 +583,7 @@ class VendorsCompanion extends UpdateCompanion<Vendor> {
     Value<int>? defaultQtyMl,
     Value<String?>? deliveryTime,
     Value<String?>? notes,
+    Value<String?>? upiId,
     Value<int>? openingBalancePaise,
     Value<bool>? isActive,
     Value<DateTime>? createdAt,
@@ -551,6 +596,7 @@ class VendorsCompanion extends UpdateCompanion<Vendor> {
       defaultQtyMl: defaultQtyMl ?? this.defaultQtyMl,
       deliveryTime: deliveryTime ?? this.deliveryTime,
       notes: notes ?? this.notes,
+      upiId: upiId ?? this.upiId,
       openingBalancePaise: openingBalancePaise ?? this.openingBalancePaise,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
@@ -581,6 +627,9 @@ class VendorsCompanion extends UpdateCompanion<Vendor> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (upiId.present) {
+      map['upi_id'] = Variable<String>(upiId.value);
+    }
     if (openingBalancePaise.present) {
       map['opening_balance_paise'] = Variable<int>(openingBalancePaise.value);
     }
@@ -603,6 +652,7 @@ class VendorsCompanion extends UpdateCompanion<Vendor> {
           ..write('defaultQtyMl: $defaultQtyMl, ')
           ..write('deliveryTime: $deliveryTime, ')
           ..write('notes: $notes, ')
+          ..write('upiId: $upiId, ')
           ..write('openingBalancePaise: $openingBalancePaise, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt')
@@ -1854,6 +1904,7 @@ typedef $$VendorsTableCreateCompanionBuilder = VendorsCompanion Function({
   required int defaultQtyMl,
   Value<String?> deliveryTime,
   Value<String?> notes,
+  Value<String?> upiId,
   Value<int> openingBalancePaise,
   Value<bool> isActive,
   Value<DateTime> createdAt,
@@ -1866,6 +1917,7 @@ typedef $$VendorsTableUpdateCompanionBuilder = VendorsCompanion Function({
   Value<int> defaultQtyMl,
   Value<String?> deliveryTime,
   Value<String?> notes,
+  Value<String?> upiId,
   Value<int> openingBalancePaise,
   Value<bool> isActive,
   Value<DateTime> createdAt,
@@ -1972,6 +2024,11 @@ class $$VendorsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get upiId => $composableBuilder(
+    column: $table.upiId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2110,6 +2167,11 @@ class $$VendorsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get upiId => $composableBuilder(
+    column: $table.upiId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get openingBalancePaise => $composableBuilder(
     column: $table.openingBalancePaise,
     builder: (column) => ColumnOrderings(column),
@@ -2159,6 +2221,9 @@ class $$VendorsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get upiId =>
+      $composableBuilder(column: $table.upiId, builder: (column) => column);
 
   GeneratedColumn<int> get openingBalancePaise => $composableBuilder(
     column: $table.openingBalancePaise,
@@ -2286,6 +2351,7 @@ class $$VendorsTableTableManager
                 Value<int> defaultQtyMl = const Value.absent(),
                 Value<String?> deliveryTime = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> upiId = const Value.absent(),
                 Value<int> openingBalancePaise = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -2297,6 +2363,7 @@ class $$VendorsTableTableManager
                 defaultQtyMl: defaultQtyMl,
                 deliveryTime: deliveryTime,
                 notes: notes,
+                upiId: upiId,
                 openingBalancePaise: openingBalancePaise,
                 isActive: isActive,
                 createdAt: createdAt,
@@ -2310,6 +2377,7 @@ class $$VendorsTableTableManager
                 required int defaultQtyMl,
                 Value<String?> deliveryTime = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> upiId = const Value.absent(),
                 Value<int> openingBalancePaise = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -2321,6 +2389,7 @@ class $$VendorsTableTableManager
                 defaultQtyMl: defaultQtyMl,
                 deliveryTime: deliveryTime,
                 notes: notes,
+                upiId: upiId,
                 openingBalancePaise: openingBalancePaise,
                 isActive: isActive,
                 createdAt: createdAt,

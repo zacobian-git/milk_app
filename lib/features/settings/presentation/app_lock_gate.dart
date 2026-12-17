@@ -141,7 +141,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
                 Text(
                   strings.appTitle,
                   style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 8),

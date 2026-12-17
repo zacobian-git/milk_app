@@ -1253,7 +1253,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteRateQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Delete this rate? Entries already saved keep their rate.'**
+  /// **'Delete this rate? Days it covered will be priced at the earlier rate.'**
   String get deleteRateQuestion;
 
   /// No description provided for @cannotDeleteOnlyRate.
@@ -1322,6 +1322,66 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get clear;
 
+  /// No description provided for @pressBackAgainToExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Press back again to exit'**
+  String get pressBackAgainToExit;
+
+  /// No description provided for @supplyStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate applies from'**
+  String get supplyStartDate;
+
+  /// No description provided for @supplyStartDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can record deliveries from this date onwards.'**
+  String get supplyStartDateHint;
+
+  /// No description provided for @futureDeliveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This date is in the future. You can only mark it as no delivery.'**
+  String get futureDeliveryHint;
+
+  /// No description provided for @rateRepriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries from this date are re-priced at the new rate.'**
+  String get rateRepriceHint;
+
+  /// No description provided for @noArchivedVendors.
+  ///
+  /// In en, this message translates to:
+  /// **'No removed vendors'**
+  String get noArchivedVendors;
+
+  /// No description provided for @archivedVendorsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed vendors keep their full history. Bring one back to keep recording for them.'**
+  String get archivedVendorsHint;
+
+  /// No description provided for @deletePermanently.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get deletePermanently;
+
+  /// No description provided for @markedQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} received'**
+  String markedQuantity(Object quantity);
+
+  /// No description provided for @thisMonthShort.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get thisMonthShort;
+
   /// No description provided for @markRangeTitle.
   ///
   /// In en, this message translates to:
@@ -1351,6 +1411,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Generated on {date}'**
   String billGeneratedOn(Object date);
+
+  /// No description provided for @upiId.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ID'**
+  String get upiId;
+
+  /// No description provided for @upiIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. mohan@okaxis or 98765…@ybl'**
+  String get upiIdHint;
+
+  /// No description provided for @upiIdHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Lets you pay this vendor from the app.'**
+  String get upiIdHelper;
+
+  /// No description provided for @invalidUpiId.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid UPI ID, like name@bank'**
+  String get invalidUpiId;
+
+  /// No description provided for @payWithUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with UPI'**
+  String get payWithUpi;
+
+  /// No description provided for @payWithUpiApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} with UPI app'**
+  String payWithUpiApp(Object amount);
+
+  /// No description provided for @justRecordPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paid? Just save'**
+  String get justRecordPayment;
+
+  /// No description provided for @upiMissingId.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name}\'s UPI ID to pay from here.'**
+  String upiMissingId(Object name);
+
+  /// No description provided for @addUpiId.
+  ///
+  /// In en, this message translates to:
+  /// **'Add UPI ID'**
+  String get addUpiId;
+
+  /// No description provided for @upiNoApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI app found on this phone.'**
+  String get upiNoApp;
+
+  /// No description provided for @upiFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The UPI app says the payment failed. Nothing was saved.'**
+  String get upiFailed;
+
+  /// No description provided for @upiConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did the payment go through?'**
+  String get upiConfirmTitle;
+
+  /// No description provided for @upiConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The UPI app did not confirm it. If {amount} was sent to {name}, save it now.'**
+  String upiConfirmMessage(Object amount, Object name);
+
+  /// No description provided for @upiYesPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, save it'**
+  String get upiYesPaid;
+
+  /// No description provided for @upiNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment not saved.'**
+  String get upiNotSaved;
+
+  /// No description provided for @upiSavedAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI payment saved'**
+  String get upiSavedAuto;
+
+  /// No description provided for @upiReference.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ref {id}'**
+  String upiReference(Object id);
+
+  /// No description provided for @upiOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the UPI app.'**
+  String get upiOpenError;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @allSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'All settled'**
+  String get allSettled;
+
+  /// No description provided for @milkEachDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk each day'**
+  String get milkEachDay;
+
+  /// No description provided for @averageDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg {quantity} a day'**
+  String averageDaily(Object quantity);
+
+  /// No description provided for @noMilkThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No milk recorded this month yet.'**
+  String get noMilkThisMonth;
 }
 
 class _AppLocalizationsDelegate

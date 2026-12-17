@@ -116,8 +116,38 @@ class LedgerDao extends DatabaseAccessor<MilkDatabase> with _$LedgerDaoMixin {
                       rate.effectiveFrom.equals(effectiveFrom),
                 ))
                 .go();
+        if (removed > 0) {
+          await _repriceEntries(vendorId);
+        }
         return removed > 0;
       });
+
+  /// Brings every saved entry in line with the rate history, so a rate added
+  /// or removed after the fact still prices the days it covers. Entries dated
+  /// before the first rate keep the rate they were saved with.
+  Future<void> _repriceEntries(int vendorId) async {
+    final rates = await getRateHistory(vendorId);
+    if (rates.isEmpty) {
+      return;
+    }
+    final entries = await getAllEntries(vendorId);
+    var rateIndex = -1;
+    for (final entry in entries) {
+      // Both lists are sorted oldest first, so walk them together.
+      while (rateIndex + 1 < rates.length &&
+          !rates[rateIndex + 1].effectiveFrom.isAfter(entry.date)) {
+        rateIndex++;
+      }
+      if (rateIndex < 0) {
+        continue;
+      }
+      final rate = rates[rateIndex].ratePerLitrePaise;
+      if (entry.rateUsedPaise != rate) {
+        await (update(dailyEntries)..where((item) => item.id.equals(entry.id)))
+            .write(DailyEntriesCompanion(rateUsedPaise: Value(rate)));
+      }
+    }
+  }
 
   Future<List<Vendor>> getActiveVendors() =>
       (select(vendors)
@@ -188,6 +218,7 @@ class LedgerDao extends DatabaseAccessor<MilkDatabase> with _$LedgerDaoMixin {
           rateHistories,
         )..where((item) => item.id.equals(existing.id))).write(rate);
       }
+      await _repriceEntries(rate.vendorId.value);
     });
   }
 

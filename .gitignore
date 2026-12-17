@@ -49,3 +49,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Release binaries (large; rebuild with flutter build)
+/play_store/release/

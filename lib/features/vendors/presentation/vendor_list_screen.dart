@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milk_app/core/providers/ledger_providers.dart';
+import 'package:milk_app/core/theme/app_theme.dart';
 import 'package:milk_app/core/utils/formatters.dart';
 import 'package:milk_app/core/widgets/common_widgets.dart';
 import 'package:milk_app/data/database/database_providers.dart';
@@ -14,7 +15,7 @@ import 'package:milk_app/features/settings/application/app_settings_provider.dar
 import 'package:milk_app/features/settings/application/reminder_actions.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-enum _VendorAction { edit, rates, message, delete }
+enum _VendorAction { edit, rates, message, archive, delete }
 
 String milkTypeLabel(AppLocalizations strings, String milkType) =>
     switch (milkType) {
@@ -33,7 +34,17 @@ class VendorListScreen extends ConsumerWidget {
     final vendors = ref.watch(activeVendorsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.tabVendors)),
+      appBar: AppBar(
+        title: Text(strings.tabVendors),
+        actions: [
+          IconButton(
+            tooltip: strings.archivedVendors,
+            onPressed: () => context.push('/archived-vendors'),
+            icon: const Icon(Icons.inventory_2_outlined),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: vendors.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) =>
@@ -45,7 +56,7 @@ class VendorListScreen extends ConsumerWidget {
                 message: strings.addFirstVendor,
                 actionLabel: strings.addVendor,
                 actionIcon: Icons.person_add_alt_1,
-                onAction: () => context.push('/vendors/new'),
+                onAction: () => context.push('/vendor/new'),
               )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -58,7 +69,7 @@ class VendorListScreen extends ConsumerWidget {
               ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/vendors/new'),
+        onPressed: () => context.push('/vendor/new'),
         icon: const Icon(Icons.person_add_alt_1),
         label: Text(strings.addVendor),
       ),
@@ -94,7 +105,12 @@ class _VendorCard extends ConsumerWidget {
 
     return Card(
       child: InkWell(
-        onTap: () => context.push('/vendors/${vendor.id}/edit'),
+        // Tapping a vendor shows their month in the calendar; editing is in
+        // the card's menu.
+        onTap: () {
+          ref.read(selectedVendorIdProvider.notifier).select(vendor.id);
+          context.push('/calendar');
+        },
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
           child: Column(
@@ -156,6 +172,13 @@ class _VendorCard extends ConsumerWidget {
                           ),
                         ),
                       PopupMenuItem(
+                        value: _VendorAction.archive,
+                        child: ListTile(
+                          leading: const Icon(Icons.inventory_2_outlined),
+                          title: Text(strings.archiveVendor),
+                        ),
+                      ),
+                      PopupMenuItem(
                         value: _VendorAction.delete,
                         child: ListTile(
                           leading: Icon(
@@ -185,9 +208,10 @@ class _VendorCard extends ConsumerWidget {
                         value: balance == null
                             ? '—'
                             : formatMoney(balance.abs(), locale),
-                        valueColor: (balance ?? 0) > 0
-                            ? colors.error
-                            : colors.primary,
+                        valueColor: AppTheme.balanceColor(
+                          context,
+                          balance ?? 0,
+                        ),
                       ),
                     ),
                     if (hasPhone)
@@ -202,7 +226,7 @@ class _VendorCard extends ConsumerWidget {
                     IconButton.filledTonal(
                       tooltip: strings.rateHistory,
                       onPressed: () =>
-                          context.push('/vendors/${vendor.id}/rates'),
+                          context.push('/vendor/${vendor.id}/rates'),
                       icon: const Icon(Icons.price_change_outlined),
                     ),
                   ],
@@ -224,9 +248,9 @@ class _VendorCard extends ConsumerWidget {
     final strings = AppLocalizations.of(context)!;
     switch (action) {
       case _VendorAction.edit:
-        context.push('/vendors/${vendor.id}/edit');
+        context.push('/vendor/${vendor.id}/edit');
       case _VendorAction.rates:
-        context.push('/vendors/${vendor.id}/rates');
+        context.push('/vendor/${vendor.id}/rates');
       case _VendorAction.message:
         final phone = whatsAppNumber(vendor.phone);
         if (phone != null) {
@@ -235,29 +259,47 @@ class _VendorCard extends ConsumerWidget {
             mode: LaunchMode.externalApplication,
           );
         }
-      case _VendorAction.delete:
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(strings.deleteVendor),
-            content: Text(strings.deleteVendorQuestion(vendor.name)),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(strings.no),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  foregroundColor: Theme.of(context).colorScheme.onError,
-                ),
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(strings.yes),
-              ),
-            ],
-          ),
+      case _VendorAction.archive:
+        final confirmed = await showConfirmDialog(
+          context,
+          title: strings.archiveVendor,
+          message: strings.archiveVendorQuestion(vendor.name),
+          confirmLabel: strings.archiveVendor,
         );
-        if (confirmed != true || !context.mounted) {
+        if (!confirmed || !context.mounted) {
+          return;
+        }
+        final repository = ref.read(vendorRepositoryProvider);
+        try {
+          await repository.archiveVendor(vendor.id);
+          await scheduleReminderAfterEntryChange(
+            ref: ref,
+            settings: ref.read(appSettingsProvider).value,
+            strings: strings,
+          );
+          if (context.mounted) {
+            showAppSnackBar(
+              context,
+              strings.vendorArchived,
+              actionLabel: strings.undo,
+              onAction: () => repository.restoreVendor(vendor.id),
+            );
+          }
+        } catch (error, stackTrace) {
+          reportUiError(error, stackTrace, 'archive vendor');
+          if (context.mounted) {
+            showAppSnackBar(context, strings.errorOccurred);
+          }
+        }
+      case _VendorAction.delete:
+        final confirmed = await showConfirmDialog(
+          context,
+          title: strings.deleteVendor,
+          message: strings.deleteVendorQuestion(vendor.name),
+          confirmLabel: strings.deletePermanently,
+          destructive: true,
+        );
+        if (!confirmed || !context.mounted) {
           return;
         }
         final repository = ref.read(vendorRepositoryProvider);

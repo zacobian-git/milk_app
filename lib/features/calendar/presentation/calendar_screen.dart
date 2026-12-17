@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,7 +80,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               message: strings.addFirstVendor,
               actionLabel: strings.addVendor,
               actionIcon: Icons.person_add_alt_1,
-              onAction: () => context.push('/vendors/new'),
+              onAction: () => context.push('/vendor/new'),
             );
           }
           final vendor = resolveSelectedVendor(
@@ -503,9 +504,8 @@ class _MonthCalendar extends StatelessWidget {
                     Expanded(
                       child: Center(
                         child: Text(
-                          DateFormat.E(
-                            strings.localeName,
-                          ).format(addDays(weekdayStart, weekday)),
+                          DateFormat.E(strings.localeName)
+                              .format(addDays(weekdayStart, weekday)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelSmall?.copyWith(
@@ -529,10 +529,7 @@ class _MonthCalendar extends StatelessWidget {
                 transitionBuilder: (child, animation) {
                   final incoming = child.key == ValueKey(month);
                   final offset = Tween<Offset>(
-                    begin: Offset(
-                      (incoming ? 0.25 : -0.25) * direction,
-                      0,
-                    ),
+                    begin: Offset((incoming ? 0.25 : -0.25) * direction, 0),
                     end: Offset.zero,
                   ).animate(animation);
                   return FadeTransition(
@@ -572,9 +569,6 @@ class _DayGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final firstOfMonth = monthStart(month);
     final leadingDays = firstOfMonth.weekday - DateTime.monday;
     final dayCount = daysInMonth(month.year, month.month);
@@ -590,6 +584,7 @@ class _DayGrid extends StatelessWidget {
     return GridView.builder(
       padding: EdgeInsets.zero,
       shrinkWrap: true,
+      clipBehavior: Clip.none,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 7,
@@ -602,79 +597,310 @@ class _DayGrid extends StatelessWidget {
           return const SizedBox.shrink();
         }
         final day = DateTime(month.year, month.month, dayNumber);
-        final entry = byDay[dayNumber];
-        final status = entry?.status;
-        final statusColor = entryStatusColor(context, status);
-        final isSelected = selectedDay != null && isSameDate(day, selectedDay!);
-        final isToday = day == today;
-        final isFuture = day.isAfter(today);
-
-        return Semantics(
-          label:
-              '${formatDate(day, strings.localeName)}, ${entryStatusLabel(strings, status)}',
-          button: true,
-          selected: isSelected,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: Material(
-              color: isSelected
-                  ? colors.primaryContainer
-                  : entry == null
-                  ? Colors.transparent
-                  : statusColor.withValues(alpha: 0.13),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: isToday
-                    ? BorderSide(color: colors.primary, width: 1.6)
-                    : BorderSide.none,
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => onDaySelected(day),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '$dayNumber',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: isFuture
-                            ? colors.onSurfaceVariant.withValues(alpha: 0.6)
-                            : colors.onSurface,
-                        fontWeight: isToday || isSelected
-                            ? FontWeight.w800
-                            : FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    SizedBox(
-                      height: 14,
-                      child: entry == null
-                          ? null
-                          : status == DailyEntryStatus.custom
-                          ? FittedBox(
-                              child: Text(
-                                formatLitres(entry.quantityMl),
-                                style: TextStyle(
-                                  color: statusColor,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            )
-                          : Icon(
-                              entryStatusIcon(status),
-                              size: 14,
-                              color: statusColor,
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        return _DayCell(
+          key: ValueKey(dayNumber),
+          day: day,
+          entry: byDay[dayNumber],
+          loaded: entries != null,
+          isSelected: selectedDay != null && isSameDate(day, selectedDay!),
+          isToday: day == today,
+          isFuture: day.isAfter(today),
+          onTap: () => onDaySelected(day),
         );
       },
     );
   }
+}
+
+bool _hasMilk(DailyEntry? entry) =>
+    entry != null && entry.status != DailyEntryStatus.skipped;
+
+/// One date in the month grid. When a day gets milk recorded, a small milk
+/// bottle drops into the cell and settles into the status mark.
+class _DayCell extends StatefulWidget {
+  const _DayCell({
+    super.key,
+    required this.day,
+    required this.entry,
+    required this.loaded,
+    required this.isSelected,
+    required this.isToday,
+    required this.isFuture,
+    required this.onTap,
+  });
+
+  final DateTime day;
+  final DailyEntry? entry;
+
+  /// False while the month is still loading; nothing animates on first load.
+  final bool loaded;
+  final bool isSelected;
+  final bool isToday;
+  final bool isFuture;
+  final VoidCallback onTap;
+
+  @override
+  State<_DayCell> createState() => _DayCellState();
+}
+
+class _DayCellState extends State<_DayCell>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _drop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+  Timer? _delay;
+
+  @override
+  void didUpdateWidget(covariant _DayCell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final milkAdded =
+        oldWidget.loaded &&
+        widget.loaded &&
+        !_hasMilk(oldWidget.entry) &&
+        _hasMilk(widget.entry);
+    if (!milkAdded || MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    // When a whole range is marked, let the bottles land one after another.
+    _delay?.cancel();
+    _delay = Timer(
+      Duration(milliseconds: 35 * ((widget.day.day - 1) % 14)),
+      () {
+        if (mounted) {
+          _drop.forward(from: 0);
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    _drop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final entry = widget.entry;
+    final status = entry?.status;
+    final statusColor = entryStatusColor(context, status);
+
+    final mark = entry == null
+        ? null
+        : status == DailyEntryStatus.custom
+        ? FittedBox(
+            child: Text(
+              formatLitres(entry.quantityMl),
+              style: TextStyle(color: statusColor, fontWeight: FontWeight.w700),
+            ),
+          )
+        : Icon(entryStatusIcon(status), size: 14, color: statusColor);
+
+    final cell = Material(
+      color: widget.isSelected
+          ? colors.primaryContainer
+          : entry == null
+          ? Colors.transparent
+          : statusColor.withValues(alpha: 0.13),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: widget.isToday
+            ? BorderSide(color: colors.primary, width: 1.6)
+            : BorderSide.none,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: widget.onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '${widget.day.day}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: widget.isFuture
+                    ? colors.onSurfaceVariant.withValues(alpha: 0.6)
+                    : colors.onSurface,
+                fontWeight: widget.isToday || widget.isSelected
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 2),
+            SizedBox(
+              height: 14,
+              child: mark == null
+                  ? null
+                  : AnimatedBuilder(
+                      animation: _drop,
+                      // The mark appears as the bottle shrinks away.
+                      builder: (context, child) => Opacity(
+                        opacity: _drop.isAnimating
+                            ? ((_drop.value - 0.72) / 0.28).clamp(0.0, 1.0)
+                            : 1,
+                        child: child,
+                      ),
+                      child: mark,
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Semantics(
+      label:
+          '${formatDate(widget.day, strings.localeName)}, '
+          '${entryStatusLabel(strings, status)}',
+      button: true,
+      selected: widget.isSelected,
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.expand,
+          children: [
+            cell,
+            IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _drop,
+                builder: (context, _) => _drop.isAnimating
+                    ? _BottleDrop(
+                        progress: _drop.value,
+                        glass: statusColor,
+                        milk: theme.brightness == Brightness.dark
+                            ? const Color(0xFFF1EFE8)
+                            : Colors.white,
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The bottle at one moment of the drop: it falls in from above, bounces on
+/// landing, wobbles once, then shrinks down into the cell's status mark.
+class _BottleDrop extends StatelessWidget {
+  const _BottleDrop({
+    required this.progress,
+    required this.glass,
+    required this.milk,
+  });
+
+  final double progress;
+  final Color glass;
+  final Color milk;
+
+  static const _width = 13.0;
+  static const _height = 19.0;
+
+  double _phase(double start, double end) =>
+      ((progress - start) / (end - start)).clamp(0.0, 1.0);
+
+  @override
+  Widget build(BuildContext context) {
+    final fall = Curves.bounceOut.transform(_phase(0, 0.45));
+    final wobble = _phase(0.45, 0.68);
+    final exit = Curves.easeInCubic.transform(_phase(0.68, 1));
+
+    final dy = -44 * (1 - fall);
+    final angle = 0.18 * math.sin(wobble * math.pi * 2) * (1 - wobble);
+    final scale = 1 - 0.6 * exit;
+    final opacity = math.min(_phase(0, 0.08), 1 - exit);
+
+    // Lands in the status-mark slot under the date number.
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: Opacity(
+          opacity: opacity,
+          child: Transform.translate(
+            offset: Offset(0, dy),
+            child: Transform.rotate(
+              angle: angle,
+              alignment: Alignment.bottomCenter,
+              child: Transform.scale(
+                alignment: Alignment.bottomCenter,
+                scale: scale,
+                child: CustomPaint(
+                  size: const Size(_width, _height),
+                  painter: _MilkBottlePainter(glass: glass, milk: milk),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MilkBottlePainter extends CustomPainter {
+  const _MilkBottlePainter({required this.glass, required this.milk});
+
+  final Color glass;
+  final Color milk;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final neckWidth = w * 0.46;
+    final neckLeft = (w - neckWidth) / 2;
+    final neckRight = neckLeft + neckWidth;
+    final capHeight = h * 0.14;
+    final neckBottom = h * 0.34;
+    final shoulder = h * 0.52;
+    const corner = 2.5;
+
+    final bottle = Path()
+      ..moveTo(neckLeft, capHeight)
+      ..lineTo(neckLeft, neckBottom)
+      ..quadraticBezierTo(0, neckBottom + 1, 0, shoulder)
+      ..lineTo(0, h - corner)
+      ..quadraticBezierTo(0, h, corner, h)
+      ..lineTo(w - corner, h)
+      ..quadraticBezierTo(w, h, w, h - corner)
+      ..lineTo(w, shoulder)
+      ..quadraticBezierTo(w, neckBottom + 1, neckRight, neckBottom)
+      ..lineTo(neckRight, capHeight)
+      ..close();
+
+    canvas.drawPath(bottle, Paint()..color = milk);
+    // A band across the body, like a printed label.
+    canvas.drawRect(
+      Rect.fromLTWH(w * 0.14, h * 0.62, w * 0.72, h * 0.16),
+      Paint()..color = glass.withValues(alpha: 0.3),
+    );
+    canvas.drawPath(
+      bottle,
+      Paint()
+        ..color = glass
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(neckLeft - 1, 0, neckWidth + 2, capHeight + 1),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = glass,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MilkBottlePainter oldDelegate) =>
+      oldDelegate.glass != glass || oldDelegate.milk != milk;
 }
 
 class _Legend extends StatelessWidget {

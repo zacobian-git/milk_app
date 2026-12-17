@@ -22,6 +22,7 @@ class VendorRepository {
     String? phone,
     String? deliveryTime,
     String? notes,
+    String? upiId,
     int openingBalancePaise = 0,
   }) {
     final normalizedName = name.trim();
@@ -39,6 +40,7 @@ class VendorRepository {
         phone: Value(phone),
         deliveryTime: Value(deliveryTime),
         notes: Value(notes),
+        upiId: Value(upiId),
         openingBalancePaise: Value(openingBalancePaise),
       ),
     );
@@ -53,6 +55,7 @@ class VendorRepository {
     String? phone,
     String? deliveryTime,
     String? notes,
+    String? upiId,
     int openingBalancePaise = 0,
   }) {
     final normalizedName = name.trim();
@@ -70,6 +73,7 @@ class VendorRepository {
         phone: Value(phone),
         deliveryTime: Value(deliveryTime),
         notes: Value(notes),
+        upiId: Value(upiId),
         openingBalancePaise: Value(openingBalancePaise),
       ),
       ratePerLitrePaise: ratePerLitrePaise,

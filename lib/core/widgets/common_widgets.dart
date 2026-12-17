@@ -152,32 +152,32 @@ class EmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 112,
-                height: 112,
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  shape: BoxShape.circle,
+                  color: theme.colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(
                   icon,
-                  size: 56,
-                  color: theme.colorScheme.onPrimaryContainer,
+                  size: 32,
+                  color: theme.colorScheme.onSecondaryContainer,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               if (message != null) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   message!,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
+                  style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -240,14 +240,14 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+    padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
     child: Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
         ?trailing,
@@ -302,8 +302,8 @@ class StatTile extends StatelessWidget {
           child: Text(
             value,
             maxLines: 1,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
               color: valueColor,
             ),
           ),
@@ -330,8 +330,8 @@ class StatusPill extends StatelessWidget {
     duration: kShortAnimation,
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(20),
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -418,11 +418,11 @@ class VendorAvatar extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return CircleAvatar(
       radius: radius,
-      backgroundColor: colors.primaryContainer,
-      foregroundColor: colors.onPrimaryContainer,
+      backgroundColor: colors.secondaryContainer,
+      foregroundColor: colors.onSecondaryContainer,
       child: Text(
         vendorInitial(name),
-        style: TextStyle(fontWeight: FontWeight.w800, fontSize: radius * 0.8),
+        style: TextStyle(fontWeight: FontWeight.w600, fontSize: radius * 0.8),
       ),
     );
   }
@@ -481,7 +481,7 @@ class QuantityStepper extends StatelessWidget {
     final theme = Theme.of(context);
     final textStyle =
         (large ? theme.textTheme.headlineMedium : theme.textTheme.titleLarge)
-            ?.copyWith(fontWeight: FontWeight.w800);
+            ?.copyWith(fontWeight: FontWeight.w700);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [

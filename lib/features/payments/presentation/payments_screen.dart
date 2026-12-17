@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milk_app/core/providers/ledger_providers.dart';
+import 'package:milk_app/core/theme/app_theme.dart';
 import 'package:milk_app/core/utils/formatters.dart';
 import 'package:milk_app/core/widgets/common_widgets.dart';
 import 'package:milk_app/data/database/database_providers.dart';
@@ -13,6 +14,7 @@ import 'package:milk_app/data/database/milk_database.dart';
 import 'package:milk_app/domain/billing/billing_calculator.dart';
 import 'package:milk_app/domain/models/ledger_enums.dart';
 import 'package:milk_app/domain/utils/ledger_dates.dart';
+import 'package:milk_app/features/payments/application/upi_payment.dart';
 import 'package:milk_app/features/payments/data/payments_provider.dart';
 import 'package:milk_app/features/reports/data/report_providers.dart';
 import 'package:milk_app/l10n/app_localizations.dart';
@@ -46,7 +48,7 @@ class PaymentsScreen extends ConsumerWidget {
               message: strings.addFirstVendor,
               actionLabel: strings.addVendor,
               actionIcon: Icons.person_add_alt_1,
-              onAction: () => context.push('/vendors/new'),
+              onAction: () => context.push('/vendor/new'),
             );
           }
           final vendor = selectedVendor;
@@ -66,6 +68,13 @@ class PaymentsScreen extends ConsumerWidget {
                       ref,
                       vendorId: vendor.id,
                       initialAmountPaise: amount,
+                    ),
+                    onPayUpi: (amount) => showPaymentEditor(
+                      context,
+                      ref,
+                      vendorId: vendor.id,
+                      initialAmountPaise: amount,
+                      initialMode: PaymentMode.upi,
                     ),
                   ),
                 ),
@@ -197,10 +206,7 @@ class _VendorDropdown extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: strings.selectVendor,
-          border: const OutlineInputBorder(),
-        ),
+        decoration: InputDecoration(labelText: strings.selectVendor),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<int>(
             value: selected.id,
@@ -236,10 +242,11 @@ Future<void> showPaymentEditor(
   required int vendorId,
   Payment? payment,
   int? initialAmountPaise,
+  PaymentMode? initialMode,
 }) async {
-  final strings = AppLocalizations.of(context)!;
   final balance = ref.read(vendorBalanceProvider(vendorId)).value ?? 0;
-  final saved = await showModalBottomSheet<bool>(
+  // The sheet closes with the message to show, or null if nothing was saved.
+  final message = await showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -249,19 +256,25 @@ Future<void> showPaymentEditor(
         existing: payment,
         fullBalancePaise: balance,
         initialAmountPaise: initialAmountPaise,
+        initialMode: initialMode,
       ),
     ),
   );
-  if (saved == true && context.mounted) {
-    showAppSnackBar(context, strings.paymentSaved);
+  if (message != null && context.mounted) {
+    showAppSnackBar(context, message);
   }
 }
 
 class _BalanceHeader extends ConsumerWidget {
-  const _BalanceHeader({required this.vendor, required this.onPayFull});
+  const _BalanceHeader({
+    required this.vendor,
+    required this.onPayFull,
+    required this.onPayUpi,
+  });
 
   final Vendor vendor;
   final ValueChanged<int> onPayFull;
+  final ValueChanged<int> onPayUpi;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -281,7 +294,9 @@ class _BalanceHeader extends ConsumerWidget {
         )
         .value;
     final isDue = (balance ?? 0) > 0;
-    final accent = isDue ? colors.error : colors.primary;
+    final canPayUpi =
+        vendor.upiId != null && ref.watch(upiLauncherProvider).isSupported;
+    final accent = AppTheme.balanceColor(context, balance ?? 0);
 
     return Card(
       child: Padding(
@@ -309,7 +324,7 @@ class _BalanceHeader extends ConsumerWidget {
                               : formatMoney(balance.abs(), locale),
                           key: ValueKey(balance),
                           style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: accent,
                           ),
                         ),
@@ -328,10 +343,34 @@ class _BalanceHeader extends ConsumerWidget {
             ),
             if (isDue) ...[
               const SizedBox(height: 14),
-              FilledButton.tonalIcon(
-                onPressed: () => onPayFull(balance!),
-                icon: const Icon(Icons.done_all_rounded),
-                label: Text(strings.payFullBalance),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => onPayFull(balance!),
+                      icon: const Icon(Icons.done_all_rounded),
+                      label: Text(
+                        strings.payFullBalance,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  if (canPayUpi) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => onPayUpi(balance!),
+                        icon: const Icon(Icons.send_to_mobile_outlined),
+                        label: Text(
+                          strings.payWithUpi,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ],
           ],
@@ -381,7 +420,7 @@ class _PaymentTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
           color: colors.errorContainer,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(Icons.delete_outline, color: colors.onErrorContainer),
       ),
@@ -396,7 +435,7 @@ class _PaymentTile extends StatelessWidget {
           ),
           title: Text(
             formatMoney(payment.amountPaise, locale),
-            style: const TextStyle(fontWeight: FontWeight.w800),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Text(details, maxLines: 2, overflow: TextOverflow.ellipsis),
           trailing: IconButton(
@@ -428,12 +467,16 @@ class PaymentEditorSheet extends ConsumerStatefulWidget {
     required this.fullBalancePaise,
     this.existing,
     this.initialAmountPaise,
+    this.initialMode,
   });
 
   final int vendorId;
   final int fullBalancePaise;
   final Payment? existing;
   final int? initialAmountPaise;
+
+  /// Payment mode to start with for a new payment; cash when not given.
+  final PaymentMode? initialMode;
 
   @override
   ConsumerState<PaymentEditorSheet> createState() => _PaymentEditorSheetState();
@@ -453,8 +496,12 @@ class _PaymentEditorSheetState extends ConsumerState<PaymentEditorSheet> {
     text: widget.existing?.note ?? '',
   );
   late DateTime _date = widget.existing?.date ?? dateOnly(DateTime.now());
-  late PaymentMode _mode = widget.existing?.mode ?? PaymentMode.cash;
+  late PaymentMode _mode =
+      widget.existing?.mode ?? widget.initialMode ?? PaymentMode.cash;
   bool _saving = false;
+
+  /// Shown in the sheet when a UPI payment could not be completed.
+  String? _upiProblem;
 
   @override
   void dispose() {
@@ -481,6 +528,19 @@ class _PaymentEditorSheetState extends ConsumerState<PaymentEditorSheet> {
     final selectedBalance =
         ref.watch(vendorBalanceProvider(_selectedVendorId)).value ??
         (_selectedVendorId == widget.vendorId ? widget.fullBalancePaise : 0);
+    Vendor? selectedVendor;
+    for (final vendor in vendors) {
+      if (vendor.id == _selectedVendorId) {
+        selectedVendor = vendor;
+      }
+    }
+    // Paying through a UPI app is offered for new UPI payments on Android.
+    final upiFlow =
+        widget.existing == null &&
+        _mode == PaymentMode.upi &&
+        selectedVendor != null &&
+        ref.watch(upiLauncherProvider).isSupported;
+    final upiId = selectedVendor?.upiId;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -504,10 +564,7 @@ class _PaymentEditorSheetState extends ConsumerState<PaymentEditorSheet> {
               const SizedBox(height: 16),
               if (widget.existing == null) ...[
                 InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: strings.selectVendor,
-                    border: const OutlineInputBorder(),
-                  ),
+                  decoration: InputDecoration(labelText: strings.selectVendor),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<int>(
                       value: _selectedVendorId,
@@ -544,7 +601,7 @@ class _PaymentEditorSheetState extends ConsumerState<PaymentEditorSheet> {
                   decimal: true,
                 ),
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[\d.,₹]')),
@@ -617,20 +674,44 @@ class _PaymentEditorSheetState extends ConsumerState<PaymentEditorSheet> {
                       showCheckmark: false,
                       onSelected: (_) {
                         HapticFeedback.selectionClick();
-                        setState(() => _mode = mode);
+                        setState(() {
+                          _mode = mode;
+                          _upiProblem = null;
+                        });
                       },
                     ),
                 ],
               ),
+              if (upiFlow && upiId == null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: _UpiNotice(
+                    message: strings.upiMissingId(selectedVendor.name),
+                    actionLabel: strings.addUpiId,
+                    onAction: () {
+                      final vendorId = selectedVendor!.id;
+                      final router = GoRouter.of(context);
+                      Navigator.pop(context);
+                      router.push('/vendor/$vendorId/edit');
+                    },
+                  ),
+                ),
+              if (_upiProblem != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: _UpiNotice(message: _upiProblem!, isError: true),
+                ),
               const SizedBox(height: 12),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                leading: const Icon(Icons.event_rounded),
-                title: Text(strings.paymentDate),
-                subtitle: Text(formatDate(_date, locale)),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: _pickDate,
-              ),
+              // A UPI payment is sent now, so its date is always today.
+              if (!(upiFlow && upiId != null))
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  leading: const Icon(Icons.event_rounded),
+                  title: Text(strings.paymentDate),
+                  subtitle: Text(formatDate(_date, locale)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _pickDate,
+                ),
               const SizedBox(height: 4),
               TextFormField(
                 controller: _noteController,
@@ -641,16 +722,47 @@ class _PaymentEditorSheetState extends ConsumerState<PaymentEditorSheet> {
                 ),
               ),
               const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: _saving
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save_outlined),
-                label: Text(strings.save),
-              ),
+              if (upiFlow && upiId != null) ...[
+                ValueListenableBuilder(
+                  valueListenable: _amountController,
+                  builder: (context, value, child) {
+                    final amount = parseRupeesToPaise(value.text);
+                    return FilledButton.icon(
+                      onPressed: _saving
+                          ? null
+                          : () => _payWithUpi(selectedVendor!, upiId),
+                      icon: _saving
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send_to_mobile_outlined),
+                      label: Text(
+                        amount == null || amount <= 0
+                            ? strings.payWithUpi
+                            : strings.payWithUpiApp(
+                                formatMoney(amount, locale),
+                              ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(strings.justRecordPayment),
+                ),
+              ] else
+                FilledButton.icon(
+                  onPressed: _saving ? null : _save,
+                  icon: _saving
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.save_outlined),
+                  label: Text(strings.save),
+                ),
             ],
           ),
         ),
@@ -704,7 +816,7 @@ class _PaymentEditorSheetState extends ConsumerState<PaymentEditorSheet> {
       }
       HapticFeedback.lightImpact();
       if (mounted) {
-        Navigator.pop(context, true);
+        Navigator.pop(context, strings.paymentSaved);
       }
     } catch (error, stackTrace) {
       reportUiError(error, stackTrace, 'save payment');
@@ -718,6 +830,121 @@ class _PaymentEditorSheetState extends ConsumerState<PaymentEditorSheet> {
     }
   }
 
+  /// Opens a UPI app with the payment filled in. The payment is saved on its
+  /// own when the app reports success; when the app reports nothing, the
+  /// person is asked whether the money went.
+  Future<void> _payWithUpi(Vendor vendor, String upiId) async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+    final strings = AppLocalizations.of(context)!;
+    final amount = parseRupeesToPaise(_amountController.text);
+    if (amount == null || amount <= 0) {
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _upiProblem = null;
+    });
+    final reference = 'DH${DateTime.now().millisecondsSinceEpoch}';
+    UpiPaymentResult result;
+    try {
+      result = await ref
+          .read(upiLauncherProvider)
+          .pay(
+            buildUpiPaymentUri(
+              upiId: upiId,
+              payeeName: vendor.name,
+              amountPaise: amount,
+              note: 'Milk payment',
+              reference: reference,
+            ),
+            reference: reference,
+            chooserTitle: strings.payWithUpi,
+          );
+    } catch (error, stackTrace) {
+      reportUiError(error, stackTrace, 'open UPI app');
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _upiProblem = strings.upiOpenError;
+        });
+      }
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+
+    switch (result.outcome) {
+      case UpiOutcome.noApp:
+      case UpiOutcome.failure:
+        setState(() {
+          _saving = false;
+          _upiProblem = result.outcome == UpiOutcome.noApp
+              ? strings.upiNoApp
+              : strings.upiFailed;
+        });
+        return;
+      case UpiOutcome.unknown:
+        final paid = await showConfirmDialog(
+          context,
+          title: strings.upiConfirmTitle,
+          message: strings.upiConfirmMessage(
+            formatMoney(amount, strings.localeName),
+            vendor.name,
+          ),
+          confirmLabel: strings.upiYesPaid,
+        );
+        if (!mounted) {
+          return;
+        }
+        if (!paid) {
+          setState(() {
+            _saving = false;
+            _upiProblem = strings.upiNotSaved;
+          });
+          return;
+        }
+      case UpiOutcome.success:
+        break;
+    }
+
+    final notes = [
+      ?_optionalNote,
+      if (result.transactionId != null)
+        strings.upiReference(result.transactionId!),
+    ];
+    try {
+      await ref
+          .read(paymentRepositoryProvider)
+          .addPayment(
+            vendorId: vendor.id,
+            date: DateTime.now(),
+            amountPaise: amount,
+            mode: PaymentMode.upi,
+            note: notes.isEmpty ? null : notes.join(' · '),
+          );
+      HapticFeedback.lightImpact();
+      if (mounted) {
+        Navigator.pop(
+          context,
+          result.outcome == UpiOutcome.success
+              ? strings.upiSavedAuto
+              : strings.paymentSaved,
+        );
+      }
+    } catch (error, stackTrace) {
+      reportUiError(error, stackTrace, 'save UPI payment');
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _upiProblem = strings.errorOccurred;
+        });
+      }
+    }
+  }
+
   String? get _optionalNote =>
       _noteController.text.trim().isEmpty ? null : _noteController.text.trim();
 
@@ -727,5 +954,52 @@ class _PaymentEditorSheetState extends ConsumerState<PaymentEditorSheet> {
     return paise == 0
         ? '$rupees'
         : '$rupees.${paise.toString().padLeft(2, '0')}';
+  }
+}
+
+/// A short message inside the payment sheet, with an optional action.
+class _UpiNotice extends StatelessWidget {
+  const _UpiNotice({
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.isError = false,
+  });
+
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final foreground = isError ? colors.onErrorContainer : colors.onSurface;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: isError ? colors.errorContainer : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isError ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+            size: 20,
+            color: foreground,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodySmall?.copyWith(color: foreground),
+            ),
+          ),
+          if (actionLabel != null)
+            TextButton(onPressed: onAction, child: Text(actionLabel!)),
+        ],
+      ),
+    );
   }
 }

@@ -613,7 +613,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteRateQuestion =>
-      'Delete this rate? Entries already saved keep their rate.';
+      'Delete this rate? Days it covered will be priced at the earlier rate.';
 
   @override
   String get cannotDeleteOnlyRate => 'At least one rate is needed.';
@@ -649,6 +649,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clear => 'Clear';
 
   @override
+  String get pressBackAgainToExit => 'Press back again to exit';
+
+  @override
+  String get supplyStartDate => 'Rate applies from';
+
+  @override
+  String get supplyStartDateHint =>
+      'You can record deliveries from this date onwards.';
+
+  @override
+  String get futureDeliveryHint =>
+      'This date is in the future. You can only mark it as no delivery.';
+
+  @override
+  String get rateRepriceHint =>
+      'Entries from this date are re-priced at the new rate.';
+
+  @override
+  String get noArchivedVendors => 'No removed vendors';
+
+  @override
+  String get archivedVendorsHint =>
+      'Removed vendors keep their full history. Bring one back to keep recording for them.';
+
+  @override
+  String get deletePermanently => 'Delete permanently';
+
+  @override
+  String markedQuantity(Object quantity) {
+    return '$quantity received';
+  }
+
+  @override
+  String get thisMonthShort => 'This month';
+
+  @override
   String get markRangeTitle => 'Fill many days at once';
 
   @override
@@ -665,4 +701,90 @@ class AppLocalizationsEn extends AppLocalizations {
   String billGeneratedOn(Object date) {
     return 'Generated on $date';
   }
+
+  @override
+  String get upiId => 'UPI ID';
+
+  @override
+  String get upiIdHint => 'e.g. mohan@okaxis or 98765…@ybl';
+
+  @override
+  String get upiIdHelper => 'Optional. Lets you pay this vendor from the app.';
+
+  @override
+  String get invalidUpiId => 'Enter a valid UPI ID, like name@bank';
+
+  @override
+  String get payWithUpi => 'Pay with UPI';
+
+  @override
+  String payWithUpiApp(Object amount) {
+    return 'Pay $amount with UPI app';
+  }
+
+  @override
+  String get justRecordPayment => 'Already paid? Just save';
+
+  @override
+  String upiMissingId(Object name) {
+    return 'Add $name\'s UPI ID to pay from here.';
+  }
+
+  @override
+  String get addUpiId => 'Add UPI ID';
+
+  @override
+  String get upiNoApp => 'No UPI app found on this phone.';
+
+  @override
+  String get upiFailed =>
+      'The UPI app says the payment failed. Nothing was saved.';
+
+  @override
+  String get upiConfirmTitle => 'Did the payment go through?';
+
+  @override
+  String upiConfirmMessage(Object amount, Object name) {
+    return 'The UPI app did not confirm it. If $amount was sent to $name, save it now.';
+  }
+
+  @override
+  String get upiYesPaid => 'Yes, save it';
+
+  @override
+  String get upiNotSaved => 'Payment not saved.';
+
+  @override
+  String get upiSavedAuto => 'UPI payment saved';
+
+  @override
+  String upiReference(Object id) {
+    return 'UPI ref $id';
+  }
+
+  @override
+  String get upiOpenError => 'Could not open the UPI app.';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String get allSettled => 'All settled';
+
+  @override
+  String get milkEachDay => 'Milk each day';
+
+  @override
+  String averageDaily(Object quantity) {
+    return 'Avg $quantity a day';
+  }
+
+  @override
+  String get noMilkThisMonth => 'No milk recorded this month yet.';
 }

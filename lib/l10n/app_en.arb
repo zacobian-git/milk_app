@@ -239,7 +239,7 @@
   "archivedVendors": "Removed vendors",
   "restoreVendor": "Bring back",
   "vendorRestored": "Vendor restored",
-  "deleteRateQuestion": "Delete this rate? Entries already saved keep their rate.",
+  "deleteRateQuestion": "Delete this rate? Days it covered will be priced at the earlier rate.",
   "cannotDeleteOnlyRate": "At least one rate is needed.",
   "rateDeleted": "Rate deleted",
   "currentRate": "Current rate",
@@ -251,6 +251,21 @@
   "quantityStepHint": "How much + and − change the quantity",
   "notSet": "Not set",
   "clear": "Clear",
+  "pressBackAgainToExit": "Press back again to exit",
+  "supplyStartDate": "Rate applies from",
+  "supplyStartDateHint": "You can record deliveries from this date onwards.",
+  "futureDeliveryHint": "This date is in the future. You can only mark it as no delivery.",
+  "rateRepriceHint": "Entries from this date are re-priced at the new rate.",
+  "noArchivedVendors": "No removed vendors",
+  "archivedVendorsHint": "Removed vendors keep their full history. Bring one back to keep recording for them.",
+  "deletePermanently": "Delete permanently",
+  "markedQuantity": "{quantity} received",
+  "@markedQuantity": {
+    "placeholders": {
+      "quantity": {}
+    }
+  },
+  "thisMonthShort": "This month",
   "markRangeTitle": "Fill many days at once",
   "markRangeDelivered": "Milk came on all unmarked days",
   "markRangeSkipped": "No milk on unmarked days (holiday)",
@@ -260,5 +275,56 @@
     "placeholders": {
       "date": {}
     }
-  }
+  },
+  "upiId": "UPI ID",
+  "upiIdHint": "e.g. mohan@okaxis or 98765…@ybl",
+  "upiIdHelper": "Optional. Lets you pay this vendor from the app.",
+  "invalidUpiId": "Enter a valid UPI ID, like name@bank",
+  "payWithUpi": "Pay with UPI",
+  "payWithUpiApp": "Pay {amount} with UPI app",
+  "@payWithUpiApp": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "justRecordPayment": "Already paid? Just save",
+  "upiMissingId": "Add {name}'s UPI ID to pay from here.",
+  "@upiMissingId": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "addUpiId": "Add UPI ID",
+  "upiNoApp": "No UPI app found on this phone.",
+  "upiFailed": "The UPI app says the payment failed. Nothing was saved.",
+  "upiConfirmTitle": "Did the payment go through?",
+  "upiConfirmMessage": "The UPI app did not confirm it. If {amount} was sent to {name}, save it now.",
+  "@upiConfirmMessage": {
+    "placeholders": {
+      "amount": {},
+      "name": {}
+    }
+  },
+  "upiYesPaid": "Yes, save it",
+  "upiNotSaved": "Payment not saved.",
+  "upiSavedAuto": "UPI payment saved",
+  "upiReference": "UPI ref {id}",
+  "@upiReference": {
+    "placeholders": {
+      "id": {}
+    }
+  },
+  "upiOpenError": "Could not open the UPI app.",
+  "greetingMorning": "Good morning",
+  "greetingAfternoon": "Good afternoon",
+  "greetingEvening": "Good evening",
+  "allSettled": "All settled",
+  "milkEachDay": "Milk each day",
+  "averageDaily": "Avg {quantity} a day",
+  "@averageDaily": {
+    "placeholders": {
+      "quantity": {}
+    }
+  },
+  "noMilkThisMonth": "No milk recorded this month yet."
 }

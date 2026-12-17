@@ -611,7 +611,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get deleteRateQuestion =>
-      'यह रेट हटाएँ? पहले से लिखी एंट्री का रेट नहीं बदलेगा।';
+      'यह रेट हटाएँ? इसके समय की एंट्री पिछले रेट से गिनी जाएँगी।';
 
   @override
   String get cannotDeleteOnlyRate => 'कम से कम एक रेट ज़रूरी है।';
@@ -647,6 +647,41 @@ class AppLocalizationsHi extends AppLocalizations {
   String get clear => 'हटाएँ';
 
   @override
+  String get pressBackAgainToExit => 'बाहर निकलने के लिए फिर से वापस दबाएँ';
+
+  @override
+  String get supplyStartDate => 'रेट कब से लागू है';
+
+  @override
+  String get supplyStartDateHint => 'इस तारीख से दूध का हिसाब लिखा जा सकेगा।';
+
+  @override
+  String get futureDeliveryHint =>
+      'यह आने वाली तारीख है। इस पर सिर्फ़ \"दूध नहीं आया\" लिखा जा सकता है।';
+
+  @override
+  String get rateRepriceHint =>
+      'इस तारीख से आगे की एंट्री नए रेट से गिनी जाएँगी।';
+
+  @override
+  String get noArchivedVendors => 'कोई हटाया गया दूधवाला नहीं';
+
+  @override
+  String get archivedVendorsHint =>
+      'हटाए गए दूधवालों का पूरा हिसाब सुरक्षित रहता है। फिर से हिसाब लिखने के लिए उन्हें वापस लाएँ।';
+
+  @override
+  String get deletePermanently => 'हमेशा के लिए हटाएँ';
+
+  @override
+  String markedQuantity(Object quantity) {
+    return '$quantity आया';
+  }
+
+  @override
+  String get thisMonthShort => 'इस महीने';
+
+  @override
   String get markRangeTitle => 'कई दिन एक साथ भरें';
 
   @override
@@ -665,4 +700,90 @@ class AppLocalizationsHi extends AppLocalizations {
   String billGeneratedOn(Object date) {
     return '$date को बनाया गया';
   }
+
+  @override
+  String get upiId => 'UPI ID';
+
+  @override
+  String get upiIdHint => 'जैसे mohan@okaxis या 98765…@ybl';
+
+  @override
+  String get upiIdHelper => 'ज़रूरी नहीं। इससे आप ऐप से ही भुगतान कर सकेंगे।';
+
+  @override
+  String get invalidUpiId => 'सही UPI ID डालें, जैसे name@bank';
+
+  @override
+  String get payWithUpi => 'UPI से भुगतान';
+
+  @override
+  String payWithUpiApp(Object amount) {
+    return 'UPI ऐप से $amount भेजें';
+  }
+
+  @override
+  String get justRecordPayment => 'पहले ही दे दिया? सिर्फ़ सेव करें';
+
+  @override
+  String upiMissingId(Object name) {
+    return 'यहाँ से भुगतान के लिए $name की UPI ID जोड़ें।';
+  }
+
+  @override
+  String get addUpiId => 'UPI ID जोड़ें';
+
+  @override
+  String get upiNoApp => 'इस फ़ोन में कोई UPI ऐप नहीं मिला।';
+
+  @override
+  String get upiFailed =>
+      'UPI ऐप के अनुसार भुगतान नहीं हुआ। कुछ सेव नहीं किया गया।';
+
+  @override
+  String get upiConfirmTitle => 'क्या भुगतान हो गया?';
+
+  @override
+  String upiConfirmMessage(Object amount, Object name) {
+    return 'UPI ऐप ने पुष्टि नहीं की। अगर $name को $amount भेज दिए गए हैं, तो अभी सेव करें।';
+  }
+
+  @override
+  String get upiYesPaid => 'हाँ, सेव करें';
+
+  @override
+  String get upiNotSaved => 'भुगतान सेव नहीं हुआ।';
+
+  @override
+  String get upiSavedAuto => 'UPI भुगतान सेव हो गया';
+
+  @override
+  String upiReference(Object id) {
+    return 'UPI रेफ़ $id';
+  }
+
+  @override
+  String get upiOpenError => 'UPI ऐप नहीं खुल सका।';
+
+  @override
+  String get greetingMorning => 'सुप्रभात';
+
+  @override
+  String get greetingAfternoon => 'नमस्कार';
+
+  @override
+  String get greetingEvening => 'शुभ संध्या';
+
+  @override
+  String get allSettled => 'सब चुकता';
+
+  @override
+  String get milkEachDay => 'रोज़ का दूध';
+
+  @override
+  String averageDaily(Object quantity) {
+    return 'औसत $quantity रोज़';
+  }
+
+  @override
+  String get noMilkThisMonth => 'इस महीने अभी कोई दूध दर्ज नहीं हुआ।';
 }

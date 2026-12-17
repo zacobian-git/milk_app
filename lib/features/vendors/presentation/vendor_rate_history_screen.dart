@@ -53,9 +53,8 @@ class VendorRateHistoryScreen extends ConsumerWidget {
                       _RateTile(
                         rate: rates[index],
                         isCurrent: index == currentIndex,
-                        isFuture: dateOnly(
-                          rates[index].effectiveFrom,
-                        ).isAfter(today),
+                        isFuture: dateOnly(rates[index].effectiveFrom)
+                            .isAfter(today),
                         onDelete: rates.length > 1
                             ? () => _deleteRate(context, ref, rates[index])
                             : null,
@@ -264,6 +263,13 @@ class _RateDialogState extends State<_RateDialog> {
             label: Text(
               '${strings.effectiveFrom}: '
               '${formatDate(_effectiveDate, strings.localeName)}',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            strings.rateRepriceHint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],

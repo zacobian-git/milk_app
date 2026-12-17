@@ -148,6 +148,35 @@ void main() {
     expect(await vendors.getRateHistory(vendorId), hasLength(1));
   });
 
+  test('a rate added after the fact re-prices the days it covers', () async {
+    final vendorId = await addVendor();
+    for (final day in [9, 10, 11]) {
+      await entries.saveEntry(
+        vendorId: vendorId,
+        date: DateTime(2025, 3, day),
+        quantityMl: 1000,
+        status: DailyEntryStatus.delivered,
+      );
+    }
+
+    // The price went up on the 10th, but it was only entered later.
+    await vendors.changeRate(
+      vendorId: vendorId,
+      ratePerLitrePaise: 7000,
+      effectiveFrom: DateTime(2025, 3, 10),
+    );
+    var saved = await entries.getAllEntries(vendorId);
+    expect(saved.map((entry) => entry.rateUsedPaise), [6000, 7000, 7000]);
+
+    // Removing that rate puts the days back on the earlier rate.
+    await vendors.deleteRate(
+      vendorId: vendorId,
+      effectiveFrom: DateTime(2025, 3, 10),
+    );
+    saved = await entries.getAllEntries(vendorId);
+    expect(saved.map((entry) => entry.rateUsedPaise), [6000, 6000, 6000]);
+  });
+
   test('holiday bulk marking skips only unmarked days', () async {
     final vendorId = await addVendor();
     await entries.saveEntry(

@@ -229,7 +229,7 @@
   "archivedVendors": "हटाए गए दूधवाले",
   "restoreVendor": "वापस लाएँ",
   "vendorRestored": "दूधवाला वापस जोड़ा गया",
-  "deleteRateQuestion": "यह रेट हटाएँ? पहले से लिखी एंट्री का रेट नहीं बदलेगा।",
+  "deleteRateQuestion": "यह रेट हटाएँ? इसके समय की एंट्री पिछले रेट से गिनी जाएँगी।",
   "cannotDeleteOnlyRate": "कम से कम एक रेट ज़रूरी है।",
   "rateDeleted": "रेट हटाया गया",
   "currentRate": "अभी का रेट",
@@ -241,6 +241,21 @@
   "quantityStepHint": "+ और − दबाने पर मात्रा कितनी बदले",
   "notSet": "तय नहीं",
   "clear": "हटाएँ",
+  "pressBackAgainToExit": "बाहर निकलने के लिए फिर से वापस दबाएँ",
+  "supplyStartDate": "रेट कब से लागू है",
+  "supplyStartDateHint": "इस तारीख से दूध का हिसाब लिखा जा सकेगा।",
+  "futureDeliveryHint": "यह आने वाली तारीख है। इस पर सिर्फ़ \"दूध नहीं आया\" लिखा जा सकता है।",
+  "rateRepriceHint": "इस तारीख से आगे की एंट्री नए रेट से गिनी जाएँगी।",
+  "noArchivedVendors": "कोई हटाया गया दूधवाला नहीं",
+  "archivedVendorsHint": "हटाए गए दूधवालों का पूरा हिसाब सुरक्षित रहता है। फिर से हिसाब लिखने के लिए उन्हें वापस लाएँ।",
+  "deletePermanently": "हमेशा के लिए हटाएँ",
+  "markedQuantity": "{quantity} आया",
+  "@markedQuantity": {
+    "placeholders": {
+      "quantity": {}
+    }
+  },
+  "thisMonthShort": "इस महीने",
   "markRangeTitle": "कई दिन एक साथ भरें",
   "markRangeDelivered": "जिन दिनों का हिसाब नहीं लिखा, उनमें दूध आया",
   "markRangeSkipped": "जिन दिनों का हिसाब नहीं लिखा, उनमें दूध नहीं आया (छुट्टी)",
@@ -250,5 +265,30 @@
     "placeholders": {
       "date": {}
     }
-  }
+  },
+  "upiId": "UPI ID",
+  "upiIdHint": "जैसे mohan@okaxis या 98765…@ybl",
+  "upiIdHelper": "ज़रूरी नहीं। इससे आप ऐप से ही भुगतान कर सकेंगे।",
+  "invalidUpiId": "सही UPI ID डालें, जैसे name@bank",
+  "payWithUpi": "UPI से भुगतान",
+  "payWithUpiApp": "UPI ऐप से {amount} भेजें",
+  "justRecordPayment": "पहले ही दे दिया? सिर्फ़ सेव करें",
+  "upiMissingId": "यहाँ से भुगतान के लिए {name} की UPI ID जोड़ें।",
+  "addUpiId": "UPI ID जोड़ें",
+  "upiNoApp": "इस फ़ोन में कोई UPI ऐप नहीं मिला।",
+  "upiFailed": "UPI ऐप के अनुसार भुगतान नहीं हुआ। कुछ सेव नहीं किया गया।",
+  "upiConfirmTitle": "क्या भुगतान हो गया?",
+  "upiConfirmMessage": "UPI ऐप ने पुष्टि नहीं की। अगर {name} को {amount} भेज दिए गए हैं, तो अभी सेव करें।",
+  "upiYesPaid": "हाँ, सेव करें",
+  "upiNotSaved": "भुगतान सेव नहीं हुआ।",
+  "upiSavedAuto": "UPI भुगतान सेव हो गया",
+  "upiReference": "UPI रेफ़ {id}",
+  "upiOpenError": "UPI ऐप नहीं खुल सका।",
+  "greetingMorning": "सुप्रभात",
+  "greetingAfternoon": "नमस्कार",
+  "greetingEvening": "शुभ संध्या",
+  "allSettled": "सब चुकता",
+  "milkEachDay": "रोज़ का दूध",
+  "averageDaily": "औसत {quantity} रोज़",
+  "noMilkThisMonth": "इस महीने अभी कोई दूध दर्ज नहीं हुआ।"
 }

@@ -9,6 +9,10 @@ class Vendors extends Table {
   IntColumn get defaultQtyMl => integer()();
   TextColumn get deliveryTime => text().nullable()();
   TextColumn get notes => text().nullable()();
+
+  /// The vendor's UPI ID (VPA), such as `mohan@okaxis`, used to open a UPI
+  /// app with the payment filled in. Added in schema version 2.
+  TextColumn get upiId => text().nullable()();
   IntColumn get openingBalancePaise =>
       integer().withDefault(const Constant(0))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();

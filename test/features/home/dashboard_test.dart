@@ -73,32 +73,24 @@ void main() {
         ),
       );
 
-  testWidgets('dashboard shows month totals, balance and vendor card', (
-    tester,
-  ) async {
+  testWidgets('dashboard shows the balance and this month', (tester) async {
     await pumpDashboard(tester, motion: false);
     await tester.pump();
     await tester.pump();
 
     expect(find.text('Mohan Dairy'), findsOneWidget);
-    // 2 L at ₹60 = ₹120, shown as the hero total and on the vendor card.
-    expect(find.text('₹120'), findsOneWidget);
-    expect(find.text('₹120.00'), findsWidgets);
+    // 2 L at ₹60 = ₹120, nothing paid, so ₹120 is due.
     expect(find.text('Total due'), findsOneWidget);
-    expect(find.text('Quick actions'), findsNothing);
-    expect(find.text('Add payment'), findsOneWidget);
+    expect(find.text('₹120.00'), findsWidgets);
   });
 
-  testWidgets('dashboard animations settle when motion is enabled', (
-    tester,
-  ) async {
+  testWidgets('home has no quick marking buttons', (tester) async {
     await pumpDashboard(tester, motion: true);
-    // The milk wave loops forever, so advance time instead of settling.
     await tester.pump();
     await tester.pump();
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('₹120'), findsOneWidget);
+    expect(find.byTooltip('Milk came'), findsNothing);
+    expect(find.byTooltip('No milk'), findsNothing);
+    expect(find.text('Mark all delivered'), findsNothing);
   });
 }

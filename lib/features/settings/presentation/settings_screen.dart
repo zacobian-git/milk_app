@@ -159,7 +159,7 @@ class _SettingsList extends ConsumerWidget {
                       trailing: DropdownButton<int>(
                         value: settings.paymentReminderDay,
                         underline: const SizedBox.shrink(),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(8),
                         items: [
                           for (var day = 1; day <= 28; day++)
                             DropdownMenuItem(
@@ -217,7 +217,7 @@ class _SettingsList extends ConsumerWidget {
                 trailing: DropdownButton<AutomaticBackupFrequency>(
                   value: settings.automaticBackupFrequency,
                   underline: const SizedBox.shrink(),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(8),
                   items: [
                     DropdownMenuItem(
                       value: AutomaticBackupFrequency.daily,

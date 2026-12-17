@@ -1,120 +1,103 @@
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:milk_app/core/widgets/motion.dart';
 import 'package:milk_app/l10n/app_localizations.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  static const _exitWindow = Duration(seconds: 2);
+
+  DateTime? _lastBackPress;
+
+  StatefulNavigationShell get _shell => widget.navigationShell;
+
   void _onDestinationSelected(int index) {
-    if (index != navigationShell.currentIndex) {
+    if (index != _shell.currentIndex) {
       HapticFeedback.selectionClick();
     }
-    navigationShell.goBranch(
+    _shell.goBranch(
       index,
       // Tapping the current tab again returns it to its first page.
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: index == _shell.currentIndex,
     );
+  }
+
+  /// Back on a tab's first page: other tabs return to Today, and on Today a
+  /// second press within [_exitWindow] closes the app.
+  void _handleBack() {
+    if (_shell.currentIndex != 0) {
+      _shell.goBranch(0);
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastBackPress;
+    if (last != null && now.difference(last) < _exitWindow) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBackPress = now;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.pressBackAgainToExit),
+          duration: _exitWindow,
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    return Scaffold(
-      body: _TabFade(
-        index: navigationShell.currentIndex,
-        child: navigationShell,
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: _onDestinationSelected,
-        animationDuration: const Duration(milliseconds: 400),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.today_outlined),
-            selectedIcon: const Icon(Icons.today),
-            label: strings.tabToday,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.calendar_month_outlined),
-            selectedIcon: const Icon(Icons.calendar_month),
-            label: strings.tabCalendar,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.storefront_outlined),
-            selectedIcon: const Icon(Icons.storefront),
-            label: strings.tabVendors,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.payments_outlined),
-            selectedIcon: const Icon(Icons.payments),
-            label: strings.tabPayments,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            selectedIcon: const Icon(Icons.receipt_long),
-            label: strings.tabReports,
-          ),
-        ],
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          _handleBack();
+        }
+      },
+      child: Scaffold(
+        body: _shell,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _shell.currentIndex,
+          onDestinationSelected: _onDestinationSelected,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded),
+              label: strings.tabToday,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.people_outline_rounded),
+              selectedIcon: const Icon(Icons.people_rounded),
+              label: strings.tabVendors,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: const Icon(Icons.account_balance_wallet),
+              label: strings.tabPayments,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.receipt_long_outlined),
+              selectedIcon: const Icon(Icons.receipt_long),
+              label: strings.tabReports,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings),
+              label: strings.tabSettings,
+            ),
+          ],
+        ),
       ),
     );
   }
-}
-
-/// Fades the shell in whenever the tab changes. The child keeps the same
-/// element, so each tab's state and scroll position are preserved.
-class _TabFade extends StatefulWidget {
-  const _TabFade({required this.index, required this.child});
-
-  final int index;
-  final Widget child;
-
-  @override
-  State<_TabFade> createState() => _TabFadeState();
-}
-
-class _TabFadeState extends State<_TabFade>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 260),
-    value: 1,
-  );
-  late final CurvedAnimation _curve = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOutCubic,
-  );
-
-  @override
-  void didUpdateWidget(_TabFade oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.index != widget.index && motionEnabled(context)) {
-      _controller.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _curve.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  late final Animation<double> _opacity = Tween<double>(
-    begin: 0.4,
-    end: 1,
-  ).animate(_curve);
-  late final Animation<Offset> _offset = Tween(
-    begin: const Offset(0, 0.015),
-    end: Offset.zero,
-  ).animate(_curve);
-
-  @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: _opacity,
-    child: SlideTransition(position: _offset, child: widget.child),
-  );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:milk_app/core/providers/ledger_providers.dart';
 import 'package:milk_app/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,7 +57,7 @@ void main() {
     );
   });
 
-  testWidgets('asks before closing when back is pressed on home', (
+  testWidgets('back on another tab returns to Today instead of closing', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -70,15 +71,37 @@ void main() {
     );
     await _finishStartup(tester);
 
-    await tester.binding.handlePopRoute();
+    // Open the Settings tab.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.settings), findsOneWidget);
+
+    final handled = await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    expect(find.text('ऐप बंद करें'), findsOneWidget);
-    expect(find.text('क्या आप वाकई ऐप बंद करना चाहते हैं?'), findsOneWidget);
+    expect(handled, isTrue);
+    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.settings), findsNothing);
+  });
 
-    await tester.tap(find.text('रद्द करें'));
-    await tester.pumpAndSettle();
+  testWidgets('back on Today asks for a second press before exiting', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          activeVendorsProvider.overrideWith((ref) => Stream.value([])),
+        ],
+        child: const DoodhHisaabApp(),
+      ),
+    );
+    await _finishStartup(tester);
 
-    expect(find.text('ऐप बंद करें'), findsNothing);
+    final handled = await tester.binding.handlePopRoute();
+    await tester.pump();
+
+    expect(handled, isTrue);
+    expect(find.text('बाहर निकलने के लिए फिर से वापस दबाएँ'), findsOneWidget);
   });
 }

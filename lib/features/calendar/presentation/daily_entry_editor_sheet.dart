@@ -100,9 +100,13 @@ class DailyEntryEditorSheet extends ConsumerStatefulWidget {
 }
 
 class _DailyEntryEditorSheetState extends ConsumerState<DailyEntryEditorSheet> {
+  /// Milk cannot have arrived on a day that has not come yet; such days can
+  /// only be planned as no delivery, for example a holiday.
+  late final bool _isFuture = dateOnly(widget.date)
+      .isAfter(dateOnly(DateTime.now()));
   late int _quantityMl = _initialQuantity();
   late bool _delivered =
-      widget.existing?.status != DailyEntryStatus.skipped;
+      !_isFuture && widget.existing?.status != DailyEntryStatus.skipped;
   late final TextEditingController _noteController = TextEditingController(
     text: widget.existing?.note ?? '',
   );
@@ -187,6 +191,7 @@ class _DailyEntryEditorSheetState extends ConsumerState<DailyEntryEditorSheet> {
               segments: [
                 ButtonSegment(
                   value: true,
+                  enabled: !_isFuture,
                   icon: const Icon(Icons.check_circle_outline),
                   label: Text(strings.markDelivered),
                 ),
@@ -224,6 +229,16 @@ class _DailyEntryEditorSheetState extends ConsumerState<DailyEntryEditorSheet> {
                     )
                   : const SizedBox(width: double.infinity),
             ),
+            if (_isFuture)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  strings.futureDeliveryHint,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             const SizedBox(height: 20),
             TextField(
               controller: _noteController,

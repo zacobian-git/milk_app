@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milk_app/core/utils/formatters.dart';
+import 'package:milk_app/core/widgets/common_widgets.dart';
 import 'package:milk_app/data/database/database_providers.dart';
+import 'package:milk_app/domain/utils/ledger_dates.dart';
 import 'package:milk_app/data/database/milk_database.dart';
 import 'package:milk_app/data/repositories/vendor_repository.dart';
+import 'package:milk_app/features/payments/application/upi_payment.dart';
 import 'package:milk_app/features/settings/application/app_settings_provider.dart';
 import 'package:milk_app/features/settings/application/reminder_actions.dart';
 import 'package:milk_app/features/vendors/presentation/vendor_list_screen.dart'
@@ -26,6 +29,7 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _upiController = TextEditingController();
   final _quantityController = TextEditingController(text: '1');
   final _rateController = TextEditingController(text: '70');
   final _openingController = TextEditingController(text: '0');
@@ -33,6 +37,11 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
   final _notesController = TextEditingController();
   String _milkType = 'cow';
   bool _saving = false;
+  bool _filled = false;
+
+  /// When the first rate starts for a new vendor. Defaults to the start of
+  /// this month so earlier days of the month can still be recorded.
+  DateTime _rateStart = monthStart(DateTime.now());
   late final Future<Vendor?> _vendorFuture;
 
   @override
@@ -47,6 +56,7 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _upiController.dispose();
     _quantityController.dispose();
     _rateController.dispose();
     _openingController.dispose();
@@ -55,12 +65,16 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
     super.dispose();
   }
 
+  /// Copies the saved vendor into the fields once. Checking a flag rather
+  /// than the name field keeps a rebuild from overwriting the person's edits.
   void _fill(Vendor? vendor) {
-    if (vendor == null || _nameController.text.isNotEmpty) {
+    if (vendor == null || _filled) {
       return;
     }
+    _filled = true;
     _nameController.text = vendor.name;
     _phoneController.text = vendor.phone ?? '';
+    _upiController.text = vendor.upiId ?? '';
     _quantityController.text = formatLitres(vendor.defaultQtyMl);
     final opening = vendor.openingBalancePaise;
     _openingController.text = opening % 100 == 0
@@ -79,11 +93,13 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
     final quantityMl = parseLitresToMl(_quantityController.text);
     final openingBalancePaise = parseRupeesToPaise(_openingController.text);
     final ratePaise = parseRupeesToPaise(_rateController.text);
-    if (quantityMl == null ||
-        openingBalancePaise == null ||
+    if (quantityMl == null || quantityMl <= 0) {
+      showAppSnackBar(context, strings.invalidQuantity);
+      return;
+    }
+    if (openingBalancePaise == null ||
         (existing == null && (ratePaise == null || ratePaise <= 0))) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(strings.invalidAmount)));
+      showAppSnackBar(context, strings.invalidAmount);
       return;
     }
 
@@ -95,8 +111,9 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
           milkType: _milkType,
           defaultQtyMl: quantityMl,
           ratePerLitrePaise: ratePaise!,
-          effectiveFrom: DateTime.now(),
+          effectiveFrom: _rateStart,
           phone: _optional(_phoneController.text),
+          upiId: _upiId,
           deliveryTime: _optional(_timeController.text),
           notes: _optional(_notesController.text),
           openingBalancePaise: openingBalancePaise,
@@ -111,6 +128,7 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
           existing.copyWith(
             name: _nameController.text.trim(),
             phone: Value(_optional(_phoneController.text)),
+            upiId: Value(_upiId),
             milkType: _milkType,
             defaultQtyMl: quantityMl,
             deliveryTime: Value(_optional(_timeController.text)),
@@ -120,21 +138,13 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
         );
       }
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(strings.vendorSaved)));
+        showAppSnackBar(context, strings.vendorSaved);
         context.pop();
       }
     } catch (error, stackTrace) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'vendor form',
-        ),
-      );
+      reportUiError(error, stackTrace, 'vendor form');
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(strings.errorOccurred)));
+        showAppSnackBar(context, strings.errorOccurred);
       }
     } finally {
       if (mounted) {
@@ -144,6 +154,24 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
   }
 
   String? _optional(String value) => value.trim().isEmpty ? null : value.trim();
+
+  String? get _upiId {
+    final value = normalizeUpiId(_upiController.text);
+    return value.isEmpty ? null : value;
+  }
+
+  Future<void> _pickRateStart() async {
+    final today = dateOnly(DateTime.now());
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _rateStart.isAfter(today) ? today : _rateStart,
+      firstDate: DateTime(2000),
+      lastDate: today,
+    );
+    if (selected != null && mounted) {
+      setState(() => _rateStart = dateOnly(selected));
+    }
+  }
 
   Future<void> _pickTime() async {
     final parts = _timeController.text.split(':');
@@ -216,6 +244,27 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
                     keyboardType: TextInputType.phone,
                   ),
                   Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextFormField(
+                      controller: _upiController,
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: InputDecoration(
+                        labelText: strings.upiId,
+                        hintText: strings.upiIdHint,
+                        helperText: strings.upiIdHelper,
+                        prefixIcon: const Icon(Icons.qr_code_2_rounded),
+                      ),
+                      validator: (value) {
+                        final text = value?.trim() ?? '';
+                        return text.isEmpty || isValidUpiId(text)
+                            ? null
+                            : strings.invalidUpiId;
+                      },
+                    ),
+                  ),
+                  Padding(
                     padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                     child: Text(
                       strings.milkType,
@@ -264,6 +313,24 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
                       ],
+                    ),
+                  if (existing == null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: _pickRateStart,
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: strings.supplyStartDate,
+                            helperText: strings.supplyStartDateHint,
+                            prefixIcon: const Icon(Icons.event_outlined),
+                          ),
+                          child: Text(
+                            formatDate(_rateStart, strings.localeName),
+                          ),
+                        ),
+                      ),
                     ),
                   _textField(
                     controller: _openingController,
@@ -320,7 +387,7 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: () =>
-                          context.push('/vendors/${existing.id}/rates'),
+                          context.push('/vendor/${existing.id}/rates'),
                       icon: const Icon(Icons.price_change_outlined),
                       label: Text(strings.rateHistory),
                     ),

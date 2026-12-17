@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milk_app/core/providers/ledger_providers.dart';
+import 'package:milk_app/core/theme/app_theme.dart';
 import 'package:milk_app/core/utils/formatters.dart';
 import 'package:milk_app/core/widgets/common_widgets.dart';
 import 'package:milk_app/data/database/milk_database.dart';
@@ -56,7 +57,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               message: strings.addFirstVendor,
               actionLabel: strings.addVendor,
               actionIcon: Icons.person_add_alt_1,
-              onAction: () => context.push('/vendors/new'),
+              onAction: () => context.push('/vendor/new'),
             );
           }
           final vendor = resolveSelectedVendor(
@@ -224,9 +225,8 @@ class _MonthGridDialogState extends State<_MonthGridDialog> {
               _monthButton(
                 context,
                 DateTime(_year, month),
-                label: DateFormat.MMM(
-                  strings.localeName,
-                ).format(DateTime(_year, month)),
+                label: DateFormat.MMM(strings.localeName)
+                    .format(DateTime(_year, month)),
                 selected:
                     _year == widget.initial.year &&
                     month == widget.initial.month,
@@ -291,7 +291,8 @@ class _ReportBody extends StatelessWidget {
     final summary = report.summary;
     final closing = summary.closingBalancePaise;
 
-    Widget actionIcon(_ShareAction action, IconData icon) => busyAction == action
+    Widget actionIcon(_ShareAction action, IconData icon) =>
+        busyAction == action
         ? const SizedBox.square(
             dimension: 18,
             child: CircularProgressIndicator(strokeWidth: 2),
@@ -316,10 +317,8 @@ class _ReportBody extends StatelessWidget {
                 Text(
                   formatMoney(closing.abs(), locale),
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: closing > 0
-                        ? theme.colorScheme.error
-                        : theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.balanceColor(context, closing),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -361,7 +360,9 @@ class _ReportBody extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
-          onPressed: busyAction == null ? () => onShare(_ShareAction.pdf) : null,
+          onPressed: busyAction == null
+              ? () => onShare(_ShareAction.pdf)
+              : null,
           icon: actionIcon(_ShareAction.pdf, Icons.picture_as_pdf_outlined),
           label: Text(strings.sharePdf),
         ),

@@ -16,7 +16,7 @@ class MilkDatabase extends _$MilkDatabase {
   MilkDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -24,6 +24,10 @@ class MilkDatabase extends _$MilkDatabase {
     onUpgrade: (migrator, from, to) async {
       if (from < 1) {
         await migrator.createAll();
+        return;
+      }
+      if (from < 2) {
+        await migrator.addColumn(vendors, vendors.upiId);
       }
     },
     beforeOpen: (details) async {
@@ -49,6 +53,7 @@ class MilkDatabase extends _$MilkDatabase {
             'defaultQtyMl': vendor.defaultQtyMl,
             'deliveryTime': vendor.deliveryTime,
             'notes': vendor.notes,
+            'upiId': vendor.upiId,
             'openingBalancePaise': vendor.openingBalancePaise,
             'isActive': vendor.isActive,
             'createdAt': vendor.createdAt.toIso8601String(),
@@ -91,8 +96,9 @@ class MilkDatabase extends _$MilkDatabase {
 
   Future<void> restoreJson(String source) async {
     final decoded = jsonDecode(source);
+    // Version 1 backups have no UPI IDs; they restore with none set.
     if (decoded is! Map<String, dynamic> ||
-        decoded['schemaVersion'] != schemaVersion) {
+        !const {1, 2}.contains(decoded['schemaVersion'])) {
       throw const FormatException('Unsupported backup format.');
     }
     final backupVendors = _readRows(decoded, 'vendors');
@@ -116,6 +122,7 @@ class MilkDatabase extends _$MilkDatabase {
             defaultQtyMl: _readInt(row, 'defaultQtyMl'),
             deliveryTime: Value(_readNullableString(row, 'deliveryTime')),
             notes: Value(_readNullableString(row, 'notes')),
+            upiId: Value(_readNullableString(row, 'upiId')),
             openingBalancePaise: Value(_readInt(row, 'openingBalancePaise')),
             isActive: Value(_readBool(row, 'isActive')),
             createdAt: Value(_readDate(row, 'createdAt')),
